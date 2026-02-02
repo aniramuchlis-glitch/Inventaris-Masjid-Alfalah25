@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard Inventaris Masjid Al-Falah</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #fff8e1;
+  color: #4e342e;
+}
+
+/* HEADER */
+header {
+  background: linear-gradient(90deg, #f9a825, #6d4c41);
+  padding: 25px;
+  color: white;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
+/* LOGO BESAR */
+.logo {
+  width: 120px;
+  height: 120px;
+  background: white;
+  border-radius: 50%;
+  padding: 10px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+}
+
+/* NAVBAR */
+nav {
+  margin-top: 20px;
+}
+
+nav a {
+  color: #fffde7;
+  text-decoration: none;
+  margin-right: 18px;
+  font-weight: 600;
+}
+
+nav a:hover {
+  text-decoration: underline;
+}
+
+/* LOGOUT */
+.logout {
+  float: right;
+  background: #fffde7;
+  color: #6d4c41;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* CONTAINER */
+.container {
+  padding: 25px;
+  max-width: 1150px;
+  margin: auto;
+}
+
+/* CARD */
+.card {
+  background: #fff;
+  padding: 25px;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+  margin-bottom: 25px;
+}
+
+/* TOTAL */
+.total {
+  font-size: 42px;
+  color: #f9a825;
+  margin: 0;
+}
+
+/* TABLE */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+th {
+  background: #f9a825;
+  color: #4e342e;
+  padding: 12px;
+}
+
+td {
+  padding: 10px;
+  text-align: center;
+  border-bottom: 1px solid #ddd;
+}
+
+tr:hover {
+  background: #fffde7;
+}
+
+/* DESKRIPSI */
+.deskripsi p {
+  line-height: 1.8;
+  text-align: justify;
+}
+
+/* GRAFIK */
+canvas {
+  max-width: 100%;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 🔐 CEK LOGIN (WAJIB) -->
+<script>
+if (localStorage.getItem("login") !== "true") {
+  window.location.href = "login.html";
+}
+</script>
+
+<header>
+  <div class="header-content">
+    <img src="logo.jpeg" class="logo">
+    <div>
+      <h1>Dashboard Inventaris Masjid Al-Falah</h1>
+      <p>Sistem Informasi Inventaris & Kegiatan Masjid</p>
+    </div>
+  </div>
+
+  <nav>
+    <a href="#">Dashboard</a>
+    <a href="#deskripsi">Tentang Masjid</a>
+    <a href="#inventaris">Inventaris</a>
+    <span class="logout" onclick="logout()">Logout</span>
+  </nav>
+</header>
+
+<div class="container">
+
+  <!-- DESKRIPSI -->
+  <div class="card deskripsi" id="deskripsi">
+    <h2>Tentang Masjid Al-Falah</h2>
+    <p>
+      Masjid Al-Falah merupakan salah satu masjid yang aktif dalam menghidupkan kegiatan keagamaan dan sosial di tengah masyarakat. Dengan berlokasikan di Bandung no.9, Jalan Sariasih 3, 40151, Bandung Jawa Barat.
+    </p>
+    <p>
+      Website ini menyediakan informasi inventaris Masjid Al-Falah agar jamaah dapat mengetahui kondisi sarana dan prasarana yang tersedia.
+    </p>
+    <p>
+      Kegiatan rutin meliputi pengajian, tahfidz, santunan sosial, dan kegiatan Ramadan seperti buka puasa bersama dan pesantren kilat.
+    </p>
+  </div>
+
+  <!-- TOTAL -->
+  <div class="card">
+    <h3>Total Jumlah Inventaris</h3>
+    <p class="total" id="total">0</p>
+  </div>
+
+  <!-- GRAFIK -->
+  <div class="card">
+    <h3>Grafik Jumlah Inventaris</h3>
+    <canvas id="grafik"></canvas>
+  </div>
+
+  <!-- TABEL -->
+  <div class="card" id="inventaris">
+    <h3>Data Inventaris Masjid</h3>
+    <table id="tabel">
+      <tr>
+        <th>Tanggal</th>
+        <th>Nama Perabot</th>
+        <th>Jumlah</th>
+        <th>Kondisi</th>
+      </tr>
+    </table>
+  </div>
+
+</div>
+
+<script>
+function logout() {
+  localStorage.removeItem("login");
+  window.location.href = "login.html";
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+
+  const url = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4KHkq3bFj27S1xiW-bJuTZZfycMQUR3ryo8N1vWR2da8PKhv370nAZbO-zhKXZBXpduooaxOWNOR6/pub?gid=2102583138&single=true&output=csv";
+
+  fetch(url)
+    .then(res => res.text())
+    .then(text => {
+
+      function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let cell = "";
+        let insideQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+          const char = text[i];
+
+          if (char === '"') insideQuotes = !insideQuotes;
+          else if ((char === ',' || char === ';') && !insideQuotes) {
+            row.push(cell.trim());
+            cell = "";
+          } else if (char === '\n' && !insideQuotes) {
+            row.push(cell.trim());
+            rows.push(row);
+            row = [];
+            cell = "";
+          } else {
+            cell += char;
+          }
+        }
+        if (cell) row.push(cell.trim());
+        if (row.length) rows.push(row);
+        return rows;
+      }
+
+      const rows = parseCSV(text);
+      const table = document.getElementById("tabel");
+
+      let total = 0;
+      let labels = [];
+      let dataJumlah = [];
+
+      for (let i = 1; i < rows.length; i++) {
+        const [tanggal, nama, jumlahRaw, kondisi] = rows[i];
+        if (!tanggal || !nama) continue;
+
+        const jumlah = parseInt(jumlahRaw.replace(/\D/g, "")) || 0;
+
+        const row = table.insertRow();
+        row.insertCell(0).innerText = tanggal;
+        row.insertCell(1).innerText = nama;
+        row.insertCell(2).innerText = jumlah;
+        row.insertCell(3).innerText = kondisi;
+
+        total += jumlah;
+        labels.push(nama);
+        dataJumlah.push(jumlah);
+      }
+
+      document.getElementById("total").innerText = total;
+
+      new Chart(document.getElementById("grafik"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Jumlah Inventaris",
+            data: dataJumlah,
+            backgroundColor: "#f9a825"
+          }]
+        },
+        options: { responsive: true }
+      });
+
+    })
+    .catch(err => console.error(err));
+});
+</script>
+
+</body>
+</html>
